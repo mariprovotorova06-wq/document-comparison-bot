@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сравнение документов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .upload-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .upload-box {
+            border: 2px dashed #ddd;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .upload-box:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        .upload-box h3 {
+            color: #555;
+            margin-bottom: 10px;
+        }
+        
+        .upload-box input[type="file"] {
+            margin: 10px 0;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .version-select {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        
+        .version-select label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            transition: all 0.3s;
+        }
+        
+        .version-select label:hover {
+            border-color: #667eea;
+        }
+        
+        .version-select input[type="radio"] {
+            accent-color: #667eea;
+        }
+        
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f0f0f0;
+            display: none;
+        }
+        
+        .status.active {
+            display: block;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .diff-report {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            display: none;
+        }
+        
+        .diff-report.active {
+            display: block;
+        }
+        
+        .protocol-section {
+            margin-top: 30px;
+            border-top: 2px solid #eee;
+            padding-top: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Сравнение документов</h1>
+        
+        <div class="upload-section">
+            <div class="upload-box">
+                <h3>📄 Первая версия</h3>
+                <input type="file" id="file1" accept=".pdf,.docx,.jpg,.jpeg,.png">
+                <div id="file1-status" style="margin-top:10px; font-size:14px; color:#666;"></div>
+            </div>
+            <div class="upload-box">
+                <h3>📄 Вторая версия</h3>
+                <input type="file" id="file2" accept=".pdf,.docx,.jpg,.jpeg,.png">
+                <div id="file2-status" style="margin-top:10px; font-size:14px; color:#666;"></div>
+            </div>
+        </div>
+        
+        <div class="btn-group">
+            <button class="btn" id="compareBtn">🔍 Сравнить документы</button>
+            <button class="btn" id="clearBtn">🗑️ Очистить</button>
+        </div>
+        
+        <div id="status" class="status"></div>
+        <div id="diffReport" class="diff-report"></div>
+        
+        <div class="protocol-section">
+            <h2>📋 Протокол разногласий</h2>
+            <div class="upload-box" style="margin-top:15px;">
+                <h3>Загрузите протокол</h3>
+                <input type="file" id="protocolFile" accept=".pdf,.docx,.jpg,.jpeg,.png">
+                <div id="protocol-status" style="margin-top:10px; font-size:14px; color:#666;"></div>
+            </div>
+            
+            <!-- ВЫБОР ВЕРСИИ ДЛЯ ПРИМЕНЕНИЯ -->
+            <div class="version-select">
+                <label>
+                    <input type="radio" name="target_version" value="doc1" checked>
+                    📄 Применить к версии 1
+                </label>
+                <label>
+                    <input type="radio" name="target_version" value="doc2">
+                    📄 Применить к версии 2
+                </label>
+            </div>
+            
+            <div style="text-align:center; margin-top:20px;">
+                <button class="btn" id="applyBtn">📝 Применить изменения</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = 'default';
+        let filesLoaded = {
+            doc1: false,
+            doc2: false,
+            protocol: false
+        };
+
+        function showStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status active ' + type;
+        }
+
+        function hideStatus() {
+            document.getElementById('status').className = 'status';
+        }
+
+        async function uploadFile(file, docType) {
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('doc_type', docType);
+            formData.append('session_id', sessionId);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    filesLoaded[docType] = true;
+                    showStatus(`✅ ${result.message}`, 'success');
+                    
+                    const statusElement = document.getElementById(`${docType}-status`);
+                    if (statusElement) {
+                        statusElement.textContent = `✅ ${file.name} загружен`;
+                        statusElement.style.color = '#28a745';
+                    }
+                } else {
+                    showStatus(`❌ ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Ошибка: ${error.message}`, 'error');
+            }
+        }
+
+        document.getElementById('file1').addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                uploadFile(this.files[0], 'doc1');
+            }
+        });
+
+        document.getElementById('file2').addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                uploadFile(this.files[0], 'doc2');
+            }
+        });
+
+        document.getElementById('protocolFile').addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                uploadFile(this.files[0], 'protocol');
+            }
+        });
+
+        document.getElementById('compareBtn').addEventListener('click', async function() {
+            if (!filesLoaded.doc1 || !filesLoaded.doc2) {
+                showStatus('❌ Загрузите обе версии документов!', 'error');
+                return;
+            }
+
+            showStatus('🔄 Сравниваю документы...', 'info');
+            this.disabled = true;
+
+            try {
+                const response = await fetch('/compare', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const report = document.getElementById('diffReport');
+                    report.textContent = result.report;
+                    report.className = 'diff-report active';
+                    showStatus('✅ Сравнение завершено!', 'success');
+                } else {
+                    showStatus(`❌ ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Ошибка: ${error.message}`, 'error');
+            } finally {
+                this.disabled = false;
+            }
+        });
+
+        document.getElementById('applyBtn').addEventListener('click', async function() {
+            if (!filesLoaded.protocol) {
+                showStatus('❌ Загрузите протокол!', 'error');
+                return;
+            }
+
+            // Получаем выбранную версию
+            const selectedVersion = document.querySelector('input[name="target_version"]:checked').value;
+            const versionLabel = selectedVersion === 'doc1' ? 'первой' : 'второй';
+
+            showStatus(`🔄 Применяю изменения к ${versionLabel} версии...`, 'info');
+            this.disabled = true;
+
+            try {
+                const response = await fetch('/apply_protocol', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        version: selectedVersion
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showStatus(`✅ Изменения применены к ${result.version} версии!`, 'success');
+                    
+                    if (result.download_url) {
+                        const link = document.createElement('a');
+                        link.href = result.download_url;
+                        link.download = 'final_document.docx';
+                        link.textContent = '📥 Скачать итоговый документ';
+                        link.style.display = 'block';
+                        link.style.marginTop = '15px';
+                        link.style.padding = '12px';
+                        link.style.background = '#28a745';
+                        link.style.color = 'white';
+                        link.style.borderRadius = '8px';
+                        link.style.textAlign = 'center';
+                        link.style.textDecoration = 'none';
+                        link.style.fontWeight = 'bold';
+                        
+                        const status = document.getElementById('status');
+                        status.appendChild(link);
+                    }
+                } else {
+                    showStatus(`❌ ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Ошибка: ${error.message}`, 'error');
+            } finally {
+                this.disabled = false;
+            }
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            filesLoaded = {
+                doc1: false,
+                doc2: false,
+                protocol: false
+            };
+            
+            document.getElementById('file1').value = '';
+            document.getElementById('file2').value = '';
+            document.getElementById('protocolFile').value = '';
+            document.getElementById('file1-status').textContent = '';
+            document.getElementById('file2-status').textContent = '';
+            document.getElementById('protocol-status').textContent = '';
+            document.getElementById('diffReport').className = 'diff-report';
+            document.getElementById('diffReport').textContent = '';
+            hideStatus();
+            
+            showStatus('🗑️ Все данные очищены', 'success');
+            setTimeout(() => hideStatus(), 3000);
+        });
+    </script>
+</body>
+</html>
